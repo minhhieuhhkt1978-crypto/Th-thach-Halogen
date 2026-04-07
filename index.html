@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Thử Thách Halogen - Hóa Học 10</title>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --accent-color: #feca57;
+            --text-color: #333;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Baloo 2', cursive, Arial, sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: var(--text-color);
+        }
+
+        .screen { display: none; width: 100%; max-width: 600px; padding: 20px; text-align: center; animation: fadeIn 0.4s ease; }
+        .screen.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        @keyframes shake { 0%, 100% {transform: translateX(0);} 25% {transform: translateX(-10px);} 75% {transform: translateX(10px);} }
+
+        .title { font-size: 2.5rem; color: #fff; text-shadow: 3px 3px 0 #ff6b6b; margin-bottom: 20px; line-height: 1.2; }
+        
+        .info-form {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 20px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        .info-form input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 10px;
+            border: none;
+            font-size: 1.1rem;
+            outline: none;
+        }
+
+        .btn {
+            background: #fff;
+            color: #333;
+            border: 4px solid #fff;
+            border-radius: 50px;
+            padding: 12px 25px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #ccc;
+            transition: all 0.1s;
+            margin: 8px;
+            display: inline-block;
+        }
+        .btn:active { transform: translateY(6px); box-shadow: 0 0 0 #ccc; }
+        .btn-mode-1 { border-color: #4ecdc4; color: #008a7f; box-shadow: 0 6px 0 #28a098; }
+        .btn-mode-2 { border-color: #ff6b6b; color: #c42d2d; box-shadow: 0 6px 0 #c42d2d; }
+
+        .hud { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-size: 1.2rem; font-weight: bold; color: #fff; }
+        .score-badge { background: #ff9f43; padding: 5px 15px; border-radius: 15px; border: 2px solid #fff; }
+        
+        .timer-container { width: 100%; height: 15px; background: rgba(255,255,255,0.3); border-radius: 10px; margin-bottom: 15px; overflow: hidden; display: none; }
+        .timer-bar { height: 100%; width: 100%; background: #ff6b6b; transition: width 1s linear; }
+
+        .question-box { background: rgba(255,255,255,0.95); border-radius: 25px; padding: 25px; box-shadow: 0 10px 20px rgba(0,0,0,0.2); margin-bottom: 25px; }
+        .reaction-display { font-family: 'Courier New', monospace; font-size: 1.2rem; background: #f1f2f6; padding: 15px; border-radius: 15px; margin: 15px 0; text-align: left; overflow-x: auto; white-space: pre-wrap; color: #2f3542; border-left: 5px solid #764ba2; }
+
+        .answers-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .ans-btn {
+            background: #fff; font-size: 1.8rem; font-weight: 800; border-radius: 20px; padding: 15px;
+            border: none; box-shadow: 0 6px 0 #d1d8e0; cursor: pointer; transition: all 0.1s; color: #341f97;
+        }
+        .ans-btn:active { transform: translateY(6px); box-shadow: 0 0 0 #d1d8e0; }
+        .ans-btn.correct { background: #1dd1a1; color: white; box-shadow: 0 6px 0 #10ac84; }
+        .ans-btn.wrong { background: #ff6b6b; color: white; box-shadow: 0 6px 0 #ee5253; }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); display: flex; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 100; backdrop-filter: blur(4px);
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background: #fff; padding: 30px; border-radius: 25px; text-align: center;
+            transform: scale(0.7); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 6px solid #ff9f43; max-width: 90%;
+        }
+        .modal-overlay.active .modal-content { transform: scale(1); }
+    </style>
+</head>
+<body>
+
+    <!-- SCREEN: START -->
+    <div id="screen-start" class="screen active">
+        <h1 class="title">🧪 THỬ THÁCH<br>HALOGEN 10 🧪</h1>
+        
+        <div class="info-form">
+            <input type="text" id="input-name" placeholder="Họ và tên học sinh..." autocomplete="off">
+            <input type="text" id="input-class" placeholder="Lớp (Ví dụ: 10A1)..." autocomplete="off">
+        </div>
+
+        <button class="btn btn-mode-1" onclick="startGame('learn')">📖 CHẾ ĐỘ HỌC TẬP</button>
+        <button class="btn btn-mode-2" onclick="startGame('challenge')">⚡ CHẾ ĐỘ KIỂM TRA</button>
+    </div>
+
+    <!-- SCREEN: GAME -->
+    <div id="screen-game" class="screen">
+        <div class="hud">
+            <div id="user-info-display" style="font-size: 0.9rem; text-align: left;"></div>
+            <div class="score-badge">⭐ <span id="ui-score">0</span></div>
+        </div>
+        <div class="hud">
+            <div>Câu: <span id="ui-qnum">1</span>/10</div>
+            <div id="ui-combo" style="color: #feca57; display:none;">Combo x2</div>
+        </div>
+        
+        <div class="timer-container" id="timer-box"><div class="timer-bar" id="ui-timer"></div></div>
+
+        <div class="question-box">
+            <div style="font-weight: bold; color: #576574;">ĐẾM SỐ PHÁT BIỂU/PHẢN ỨNG ĐÚNG:</div>
+            <div class="reaction-display" id="ui-reactions"></div>
+        </div>
+
+        <div class="answers-grid" id="ui-answers"></div>
+    </div>
+
+    <!-- SCREEN: END -->
+    <div id="screen-end" class="screen">
+        <h1 class="title" id="end-title">HOÀN THÀNH!</h1>
+        <div class="question-box">
+            <h3 id="end-user-name">Học sinh: </h3>
+            <h2 style="font-size: 2.5rem; color: #ff9f43; margin: 15px 0;" id="end-score">0 ⭐</h2>
+            <p id="end-stats">Đúng: 0 | Sai: 0</p>
+        </div>
+        <button class="btn btn-mode-1" onclick="location.reload()">🔄 LÀM LẠI</button>
+    </div>
+
+    <!-- MODAL FEEDBACK -->
+    <div class="modal-overlay" id="custom-modal">
+        <div class="modal-content">
+            <div style="font-size: 4rem;" id="modal-icon">🌟</div>
+            <div id="modal-title" style="font-size: 1.8rem; font-weight: 800; margin: 10px 0;">CHÍNH XÁC!</div>
+            <div id="modal-desc" style="font-size: 1rem; color: #576574; margin-bottom: 20px; text-align: left; max-height: 300px; overflow-y: auto;"></div>
+            <button class="btn btn-mode-1" onclick="closeModal()">TIẾP TỤC ➔</button>
+        </div>
+    </div>
+
+    <script>
+        let audioCtx;
+        function initAudio() { if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        function playTone(freq, type, duration, vol) {
+            if(!audioCtx) return;
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + duration);
+        }
+        const sndBloop = () => playTone(600, 'sine', 0.15, 0.5);
+        const sndCorrect = () => { playTone(523.25, 'sine', 0.1, 0.4); setTimeout(()=>playTone(659.25, 'sine', 0.1, 0.4), 100); setTimeout(()=>playTone(783.99, 'sine', 0.3, 0.4), 200); }
+        const sndWrong = () => { playTone(300, 'triangle', 0.2, 0.5); setTimeout(()=>playTone(250, 'triangle', 0.3, 0.5), 150); }
+
+        const reactionPool = [
+            { rx: "F₂ + H₂O → HF + O₂", occur: true, note: "Flo phản ứng mãnh liệt với nước." },
+            { rx: "Cl₂ + H₂O ⇌ HCl + HClO", occur: true, note: "Clo phản ứng thuận nghịch với nước." },
+            { rx: "I₂ + H₂O → HI + HIO", occur: false, note: "Iod hầu như không phản ứng với nước ở nhiệt độ thường." },
+            { rx: "AgNO₃ + NaCl → AgCl↓ + NaNO₃", occur: true, note: "Kết tủa trắng AgCl." },
+            { rx: "AgNO₃ + NaF → AgF↓ + NaNO₃", occur: false, note: "AgF tan tốt trong nước, không kết tủa." },
+            { rx: "Cl₂ + 2NaBr → 2NaCl + Br₂", occur: true, note: "Clo mạnh hơn đẩy Brom ra khỏi muối." },
+            { rx: "Br₂ + 2NaCl → 2NaBr + Cl₂", occur: false, note: "Brom yếu hơn Clo nên không đẩy được." },
+            { rx: "H₂ + I₂ ⇌ 2HI (t°)", occur: true, note: "Phản ứng giữa Hidro và Iod là thuận nghịch, cần đun nóng." },
+            { rx: "F₂ + Au → AuF₃", occur: true, note: "Flo oxy hóa được hầu hết kim loại, kể cả vàng." },
+            { rx: "Cl₂ + NaOH → NaCl + NaClO + H₂O", occur: true, note: "Tạo nước Javel ở nhiệt độ thường." },
+            { rx: "I₂ làm xanh hồ tinh bột", occur: true, note: "Đây là hiện tượng hấp phụ vật lý, không phải phản ứng hóa học." },
+            { rx: "SiO₂ + 4HF → SiF₄ + 2H₂O", occur: true, note: "HF hòa tan thủy tinh (SiO₂)." },
+            { rx: "SiO₂ + HCl → SiCl₄ + H₂O", occur: false, note: "HCl không phản ứng với thủy tinh." },
+            { rx: "Dẫn Cl₂ vào dung dịch KI thấy có màu xanh khi thêm hồ tinh bột", occur: true, note: "Cl₂ đẩy I₂ ra, sau đó I₂ hấp phụ vào hồ tinh bột." }
+        ];
+
+        let mode = 'learn', currentQ = 0, score = 0, combo = 0, correctCount = 0, wrongCount = 0;
+        let currentCorrectAns = 0, timeLeft = 15, timerInt, isWaiting = false;
+        let studentName = "", studentClass = "";
+
+        function startGame(m) {
+            studentName = document.getElementById('input-name').value.trim() || "Ẩn danh";
+            studentClass = document.getElementById('input-class').value.trim() || "Tự do";
+            initAudio(); sndBloop(); mode = m;
+            currentQ = 0; score = 0; combo = 0; correctCount = 0; wrongCount = 0;
+            document.getElementById('user-info-display').innerHTML = `HS: ${studentName}<br>Lớp: ${studentClass}`;
+            document.getElementById('timer-box').style.display = (mode === 'challenge') ? 'block' : 'none';
+            showScreen('screen-game'); nextQuestion();
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function nextQuestion() {
+            if(currentQ >= 10) return finishGame();
+            currentQ++; isWaiting = false;
+            document.getElementById('ui-qnum').innerText = currentQ;
+            document.getElementById('ui-score').innerText = score;
+            const selected = [...reactionPool].sort(() => 0.5 - Math.random()).slice(0, 5);
+            currentCorrectAns = selected.filter(r => r.occur).length;
+            let displayHtml = "";
+            let explanation = "<b>Giải thích:</b><br>";
+            selected.forEach((item, index) => {
+                displayHtml += `${index + 1}. ${item.rx}\n`;
+                explanation += `<small>${index + 1}. ${item.rx}: ${item.occur ? '✅ Đúng' : '❌ Sai'}. ${item.note}</small><br>`;
+            });
+            document.getElementById('ui-reactions').innerText = displayHtml;
+            document.getElementById('modal-desc').innerHTML = explanation;
+            const ansGrid = document.getElementById('ui-answers');
+            ansGrid.innerHTML = '';
+            const options = new Set([currentCorrectAns]);
+            while(options.size < 4) options.add(Math.floor(Math.random() * 6));
+            [...options].sort((a,b) => a-b).forEach(num => {
+                const btn = document.createElement('button');
+                btn.className = 'ans-btn'; btn.innerText = num;
+                btn.onclick = () => checkAnswer(num, btn);
+                ansGrid.appendChild(btn);
+            });
+            if(mode === 'challenge') startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(timerInt); timeLeft = 15;
+            const bar = document.getElementById('ui-timer');
+            bar.style.width = '100%'; bar.style.background = '#1dd1a1';
+            timerInt = setInterval(() => {
+                timeLeft--; bar.style.width = (timeLeft / 15 * 100) + '%';
+                if(timeLeft <= 5) bar.style.background = '#ff6b6b';
+                if(timeLeft <= 0) { clearInterval(timerInt); handleWrong(null, "HẾT GIỜ!"); }
+            }, 1000);
+        }
+
+        function checkAnswer(selected, btn) {
+            if(isWaiting) return; isWaiting = true; clearInterval(timerInt);
+            if(selected === currentCorrectAns) {
+                sndCorrect(); btn.classList.add('correct'); correctCount++; combo++;
+                score += (10 * combo) + (mode === 'challenge' ? timeLeft : 0);
+                showModal("🌟", "CHÍNH XÁC!", "#1dd1a1");
+            } else {
+                sndWrong(); if(btn) btn.classList.add('wrong');
+                handleWrong(btn, "CHƯA ĐÚNG!");
+            }
+        }
+
+        function handleWrong(btn, title) {
+            wrongCount++; combo = 0;
+            document.querySelectorAll('.ans-btn').forEach(b => {
+                if(parseInt(b.innerText) === currentCorrectAns) b.classList.add('correct');
+            });
+            showModal("🧪", title, "#ff6b6b");
+        }
+
+        function showModal(icon, title, color) {
+            document.getElementById('modal-icon').innerText = icon;
+            const titleEl = document.getElementById('modal-title');
+            titleEl.innerText = title; titleEl.style.color = color;
+            document.getElementById('custom-modal').classList.add('active');
+        }
+
+        function closeModal() {
+            sndBloop(); document.getElementById('custom-modal').classList.remove('active');
+            setTimeout(() => nextQuestion(), 300);
+        }
+
+        function finishGame() {
+            showScreen('screen-end');
+            document.getElementById('end-user-name').innerText = `Học sinh: ${studentName} - Lớp: ${studentClass}`;
+            document.getElementById('end-score').innerText = score + " ⭐";
+            document.getElementById('end-stats').innerText = `✅ Đúng: ${correctCount} | ❌ Sai: ${wrongCount}`;
+        }
+    </script>
+</body>
+</html>
